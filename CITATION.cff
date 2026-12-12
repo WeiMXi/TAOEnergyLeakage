@@ -1,0 +1,7 @@
+cff-version: 1.2.0
+type: software
+title: "TAOEnergyLeakage: Simulated prompt energy leakage at 223.15 K"
+authors:
+  - name: "TAOEnergyLeakage contributors"
+message: "Please cite this software, the exact revision and the release asset checksum used in your analysis."
+license: BSD-3-Clause

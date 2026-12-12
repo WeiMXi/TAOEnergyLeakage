@@ -1,0 +1,62 @@
+# ---------------------------------------------------------------------------
+# CMake / Ninja / CTest build trees
+# ---------------------------------------------------------------------------
+# The documented build directory is build/, but the runner's default
+# executable path is build-g4-1143/ and IDEs commonly use cmake-build-*/.
+/build*/
+/cmake-build-*/
+
+# In-source CMake leftovers (the project expects out-of-source builds).
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+CTestTestfile.cmake
+DartConfiguration.tcl
+/Makefile
+*.ninja
+.ninja_deps
+.ninja_log
+compile_commands.json
+/Testing/
+
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# ---------------------------------------------------------------------------
+# Local run products
+# ---------------------------------------------------------------------------
+# Canonical run outputs live under build/; these guard ad-hoc root-level files.
+/results/
+/*.root
+/*.log
+
+# Reference deliverables kept on disk for verification; not part of the source tree.
+/output/
+
+# ---------------------------------------------------------------------------
+# Editors / OS
+# ---------------------------------------------------------------------------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+# Production and release assets
+/release/
+*.root
+*.root.*
+**/leakage_spectrum.csv
