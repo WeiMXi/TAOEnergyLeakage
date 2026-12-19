@@ -16,7 +16,7 @@ import numpy as np
 import uproot
 from scipy import sparse
 
-from weighted_response import CANONICAL_EDGES, effective_n, validate_moments
+from root_utils import CANONICAL_EDGES, effective_n, validate_moments
 
 SCHEMA = "tao-coincidence-pilot-v1"
 ENERGY_TOLERANCE_MEV = 0.001

@@ -5,7 +5,7 @@ Shard 0 is real production: it runs alone and gates the remaining 99 shards.
 --stop 1 runs only that gate; --resume audits all accepted ROOT content before
 continuing. Failed/partial attempts are preserved, never retried automatically.
 --dry-run prints the immutable plan without reserving a directory or running G4.
-No transport executes on import. Relative paths are relative to TAOLeakage.
+No transport executes on import. Relative paths are relative to TAOEnergyLeakage.
 """
 from __future__ import annotations
 
@@ -23,15 +23,16 @@ import threading
 import time
 from typing import Any, Callable
 
-# Reuse only durable filesystem/JSON/source/timing helpers, not the old campaign
-# class or its HC physics. Its code is itself part of the frozen input contract.
 SCRIPTS = Path(__file__).resolve().parent
-if str(SCRIPTS) not in sys.path:
-    sys.path.insert(0, str(SCRIPTS))
-from run_production import (
-    BASE, CampaignError, _campaign_lock, _publish_file, _read_json,
-    _validate_statistics, _write_json, absolute_path, canonical_json,
-    file_digest, json_digest, load_source_manifest,
+TOOLS = SCRIPTS.parent / "tools"
+for directory in (SCRIPTS, TOOLS):
+    if str(directory) not in sys.path:
+        sys.path.insert(0, str(directory))
+from campaign_utils import (
+    BASE, CampaignError, absolute_path, campaign_lock as _campaign_lock,
+    canonical_json, file_digest, json_digest, load_source_manifest,
+    publish_file as _publish_file, read_json as _read_json,
+    validate_statistics as _validate_statistics, write_json as _write_json,
 )
 
 JOBS = 100
@@ -76,7 +77,7 @@ class RunOptions:
 
     campaign_dir: Path
     source_table: Path
-    executable: Path = BASE / "build-g4-1143" / "tao_coincidence_pilot"
+    executable: Path = BASE / "build" / "tao_coincidence"
     workers: int = 6
     stop: int = JOBS
     resume: bool = False
@@ -88,13 +89,13 @@ class RunOptions:
 def helper_paths() -> list[Path]:
     """All imported scientific and orchestration code frozen by this runner."""
     return [
-        Path(__file__), SCRIPTS / "run_production.py", TIMED_RUNNER,
-        ENVIRONMENT_WRAPPER, BASE / "tools" / "source_contract.py",
+        Path(__file__), TIMED_RUNNER, ENVIRONMENT_WRAPPER,
+        BASE / "tools" / "campaign_utils.py",
+        BASE / "tools" / "root_utils.py",
+        BASE / "tools" / "source_contract.py",
         BASE / "tools" / "coincidence_matrix_io.py",
         BASE / "tools" / "coincidence_response.py",
-        BASE / "tools" / "merge_weighted.py",
-        BASE / "tools" / "weighted_response.py",
-        BASE / "tools" / "response_io.py", MERGER,
+        MERGER,
     ]
 
 
@@ -735,7 +736,7 @@ class CampaignRunner:
 def main(argv: list[str] | None = None) -> int:
     """CLI entry point; SIGINT/SIGTERM stop admissions, not active children."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--campaign-dir", type=Path, help="new independent directory; default build/results/coincidence-100m/run_TIMESTAMP")
+    parser.add_argument("--campaign-dir", type=Path, help="new independent directory; default runs/coincidence-100m/run_TIMESTAMP")
     parser.add_argument("--source-table", required=True, type=Path)
     parser.add_argument("--executable", type=Path, default=RunOptions.__dataclass_fields__["executable"].default)
     parser.add_argument("--workers", type=int, default=6)
@@ -749,7 +750,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.resume:
             parser.error("--resume requires --campaign-dir")
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
-        args.campaign_dir = BASE / "build" / "results" / "coincidence-100m" / f"run_{stamp}"
+        args.campaign_dir = BASE / "runs" / "coincidence-100m" / f"run_{stamp}"
     previous = {}
     try:
         # Set before lazy scientific imports so the one serialized validator is

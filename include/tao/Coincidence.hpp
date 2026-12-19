@@ -1,6 +1,6 @@
 #pragma once
 
-#include "tao/Config.h++"
+#include "tao/Config.hpp"
 
 #include <cstdint>
 #include <memory>

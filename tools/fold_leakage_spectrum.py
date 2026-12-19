@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
-"""Fold the TAO energy-leakage response matrix into the 20-keV 2405 spectrum.
+"""Fold the TAO energy-leakage response matrix into the 20-keV benchmark spectrum.
 
-Reads a coincidence matrix ROOT file and the 2405 benchmark grid, applies the
-published conditional response kernels for FV650/FV800, and writes the folded
-leakage spectrum as CSV. This is the minimal, non-plotting spectrum generator;
-it reproduces the Folded_ThisWork_* columns of
-output/2405TAO_folded_with_100M_HPXS_matrix.csv.
+Reads a coincidence matrix ROOT file and the arXiv:2405.18008 Fig. 4 20-keV
+benchmark grid, applies the published conditional response kernels for
+FV650/FV800, and writes the folded leakage spectrum as CSV.
 """
 from __future__ import annotations
 
@@ -19,23 +17,31 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
-from coincidence_matrix_io import read_matrices
 
 
 def load_grid(path: Path):
-    rows = list(csv.DictReader(path.open()))
-    required = {"E_MeV", "Orange_ff7f0e", "Blue_1f77b4"}
-    if not rows or not required <= set(rows[0]):
-        raise SystemExit(f"{path}: expected columns {sorted(required)}")
+    with path.open(encoding="utf-8", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    if not rows:
+        raise SystemExit(f"{path}: empty benchmark grid CSV")
+    columns = set(rows[0])
+    if {"E_MeV", "Benchmark_FV650_Leakage", "True_Prompt_Spectrum"} <= columns:
+        benchmark_col, prompt_col = "Benchmark_FV650_Leakage", "True_Prompt_Spectrum"
+    elif {"E_MeV", "Orange_ff7f0e", "Blue_1f77b4"} <= columns:
+        benchmark_col, prompt_col = "Orange_ff7f0e", "Blue_1f77b4"
+    else:
+        raise SystemExit(
+            f"{path}: expected columns ['Benchmark_FV650_Leakage', 'E_MeV', 'True_Prompt_Spectrum']"
+        )
     energy = np.array([float(r["E_MeV"]) for r in rows])
-    orange = np.array([float(r["Orange_ff7f0e"]) for r in rows])
-    blue = np.array([float(r["Blue_1f77b4"]) for r in rows])
+    benchmark = np.array([float(r[benchmark_col]) for r in rows])
+    prompt = np.array([float(r[prompt_col]) for r in rows])
     if np.any(np.diff(energy) <= 0):
         raise SystemExit(f"{path}: E_MeV must be strictly increasing")
     step = np.diff(energy)
     if not np.allclose(step, 0.02, rtol=0, atol=1e-9):
         raise SystemExit(f"{path}: expected a 20-keV grid")
-    return energy, orange, blue
+    return energy, benchmark, prompt
 
 
 def response_kernel(matrices, stage: str):
@@ -65,38 +71,40 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--matrices", type=Path,
-                        default=ROOT / "build/results/run_100m/final/coincidence.root")
+                        default=ROOT / "runs/run_100m/final/coincidence.root")
     parser.add_argument("--grid-csv", type=Path,
-                        default=ROOT / "data/2405TAO_orange_green_blue_0.02MeV_grid.csv")
-    parser.add_argument("--output", type=Path, default=ROOT / "build/leakage_spectrum.csv")
+                        default=ROOT / "data/arxiv2405_18008_fig4_20keV_grid.csv")
+    parser.add_argument("--output", type=Path, default=ROOT / "runs/leakage_spectrum.csv")
     parser.add_argument("--expected-events", type=int, default=None,
                         help="optional exact generated-event count to validate")
     args = parser.parse_args()
 
     if args.output.exists():
         raise SystemExit(f"refusing to overwrite existing output: {args.output}")
-    energy, orange, blue = load_grid(args.grid_csv)
+    from coincidence_matrix_io import read_matrices
+
+    energy, benchmark, prompt = load_grid(args.grid_csv)
     matrices = read_matrices(args.matrices, expected_events=args.expected_events)
-    fv650 = fold(matrices, energy, blue, "Selected_FV650")
-    fv800 = fold(matrices, energy, blue, "Selected")
+    fv650 = fold(matrices, energy, prompt, "Selected_FV650")
+    fv800 = fold(matrices, energy, prompt, "Selected")
 
     for e0 in (1.10, 8.0):
         if not np.any(np.isclose(energy, e0)):
             raise SystemExit(f"grid does not contain required comparison point {e0} MeV")
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    with args.output.open("x", newline="") as stream:
-        writer = csv.writer(stream)
+    with args.output.open("x", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream, lineterminator="\n")
         writer.writerow([
-            "E_MeV", "Blue_Flux_x_Xsec", "Orange_2405_Leakage_FV650",
+            "E_MeV", "True_Prompt_Spectrum", "Benchmark_FV650_Leakage",
             "Folded_ThisWork_FV650", "Folded_ThisWork_FV800",
-            "RelDiff_FV650_vs_Orange_percent", "RelDiff_FV800_vs_Orange_percent",
+            "RelDiff_FV650_vs_Benchmark_percent", "RelDiff_FV800_vs_Benchmark_percent",
         ])
         for k, e0 in enumerate(energy):
-            rel650 = (fv650[k] - orange[k]) / orange[k] * 100.0 if orange[k] > 0 else None
-            rel800 = (fv800[k] - orange[k]) / orange[k] * 100.0 if orange[k] > 0 else None
+            rel650 = (fv650[k] - benchmark[k]) / benchmark[k] * 100.0 if benchmark[k] > 0 else None
+            rel800 = (fv800[k] - benchmark[k]) / benchmark[k] * 100.0 if benchmark[k] > 0 else None
             writer.writerow([
-                f"{e0:.6f}", f"{blue[k]:.6f}", f"{orange[k]:.6f}",
+                f"{e0:.6f}", f"{prompt[k]:.6f}", f"{benchmark[k]:.6f}",
                 f"{fv650[k]:.6f}", f"{fv800[k]:.6f}",
                 "" if rel650 is None else f"{rel650:.6f}",
                 "" if rel800 is None else f"{rel800:.6f}",

@@ -1,4 +1,4 @@
-#include "tao/CoincidenceMatrices.h++"
+#include "tao/CoincidenceMatrices.hpp"
 #include <TDirectory.h>
 #include <TFile.h>
 #include <TH1D.h>

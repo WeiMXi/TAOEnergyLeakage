@@ -1,4 +1,4 @@
-#include "tao/Coincidence.h++"
+#include "tao/Coincidence.hpp"
 
 #include <charconv>
 #include <cmath>
@@ -54,12 +54,12 @@ CoincidenceConfig parse_coincidence_config(int argc,char** argv) {
         else if(key=="--proposal-flat-fraction") c.source.proposal_flat_fraction=number(value);
         else if(key=="--prompt-window-ns") c.source.prompt_window_ns=number(value);
         else if(key=="--horizon-us") c.transport_horizon_ns=1000*number(value);
-        else throw std::invalid_argument("unknown coincidence-pilot option: "+std::string(key));
+        else throw std::invalid_argument("unknown coincidence option: "+std::string(key));
     }
     if(c.source.help) return c;
     const auto event_limit=c.production_matrices?1000000ULL:100000ULL;
     if(c.source.events==0 || c.source.events>event_limit)
-        throw std::invalid_argument(c.production_matrices?"production shard requires 1..1000000 events":"pilot requires 1..100000 events");
+        throw std::invalid_argument(c.production_matrices?"production shard requires 1..1000000 events":"event-tree mode requires 1..100000 events");
     if(c.production_matrices) c.source.save_events=false;
     if(c.source.source_table.empty() || c.source.output.empty() || c.source.job_id.empty())
         throw std::invalid_argument("--source-table, --output and --job-id are required");
@@ -76,7 +76,7 @@ CoincidenceConfig parse_coincidence_config(int argc,char** argv) {
 }
 
 std::string coincidence_usage() {
-    return "TAO truth-assisted capture pilot (no muon veto; not reconstructed selection)\n"
+    return "TAO truth-assisted IBD coincidence simulation (no muon veto; not reconstructed selection)\n"
            "  --events 1..100000 --source-table PATH --output NEW.root --job-id ID\n"
            "  [--seed N] [--ls-composition gdls|hc] [--gd-mass-fraction 0.001]\n"
            "  [--density 0.916] [--proposal-flat-fraction 0.5]\n"

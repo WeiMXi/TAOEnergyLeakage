@@ -1,6 +1,6 @@
 #pragma once
 
-#include "tao/Coincidence.h++"
+#include "tao/Coincidence.hpp"
 #include <array>
 #include <cstdint>
 #include <vector>

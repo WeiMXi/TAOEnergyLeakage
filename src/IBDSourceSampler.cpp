@@ -1,4 +1,4 @@
-#include "tao/IBDSourceSampler.h++"
+#include "tao/IBDSourceSampler.hpp"
 
 #include <G4Electron.hh>
 #include <G4Neutron.hh>

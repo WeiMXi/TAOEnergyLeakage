@@ -1,5 +1,5 @@
-#include "tao/Coincidence.h++"
-#include "tao/IBDSourceSampler.h++"
+#include "tao/Coincidence.hpp"
+#include "tao/IBDSourceSampler.hpp"
 
 #include <G4RunManager.hh>
 #include <chrono>
@@ -32,7 +32,7 @@ int main(int argc,char** argv) {
         }
         return 0;
     } catch(const std::exception& error) {
-        std::cerr << "TAO coincidence pilot: " << error.what() << '\n';
+        std::cerr << "TAO coincidence simulation: " << error.what() << '\n';
         return 1;
     }
 }

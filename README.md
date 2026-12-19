@@ -2,7 +2,7 @@
 
 **Independent research.** This project models a simplified TAO geometry. The authors are responsible for the model, assumptions and simulation results. Neither the JUNO nor the TAO Collaboration has issued this software or its data as an official release.
 
-The Geant4 11.4.3 simulation and spectrum-folding package generates the conditional prompt energy-leakage response matrices ($R < 800\,\mathrm{mm}$ and $R < 650\,\mathrm{mm}$) of the Taishan Antineutrino Observatory (TAO) and folds them into the 20-keV 2405 leakage spectrum.
+The Geant4 11.4.3 simulation and spectrum-folding package generates the conditional prompt energy-leakage response matrices ($R < 800\,\mathrm{mm}$ and $R < 650\,\mathrm{mm}$) of the Taishan Antineutrino Observatory (TAO) and folds them into the 20-keV benchmark leakage spectrum from arXiv:2405.18008 Fig. 4.
 
 ---
 
@@ -10,40 +10,44 @@ The Geant4 11.4.3 simulation and spectrum-folding package generates the conditio
 
 ```text
 TAOEnergyLeakage/
-├── CMakeLists.txt                  # Clean CMake build configuration (C++23, Geant4 + ROOT, no GUI dependencies)
-├── README.md                       # Overview, physics specification, build & reproduction guide
-├── include/tao/                    # C++ headers
-│   ├── Config.h++                  # Material fractions (0.1 wt% GdLS) and geometry parameters
-│   ├── Core.h++                    # Canonical 5 keV binning, flow indexing, and energy accounting
-│   ├── ReactorSource.h++           # Joint finite-cylinder reactor core & detector vertex 1/L^2 sampler
-│   ├── IBDSourceSampler.h++        # Correlated 2-body IBD kinematics & importance-weighted sampler
-│   ├── Coincidence.h++             # Truth prompt-delayed coincidence cuts and nuclear-Q audit ledger
-│   └── CoincidenceMatrices.h++     # Compact online matrix accumulator (FV800 + FV650 + 1 mm R marginals)
-├── src/                            # C++ implementation
-│   ├── Config.c++
-│   ├── Core.c++
-│   ├── ReactorSource.c++
-│   ├── IBDSourceSampler.c++
-│   ├── Coincidence.c++
-│   ├── CoincidenceSimulation.c++   # Geant4 11.4.3 transport (EM opt4 + HP elastic + HP isotope capture)
-│   ├── CoincidenceOutput.c++       # ROOT persistence and JSON metadata manifest writer
-│   ├── CoincidenceMatrices.c++     # Flow-preserving weighted ratio & variance serialization
-│   └── coincidence_main.c++        # CLI entry point (`tao_coincidence_pilot`)
-├── data/                           # Physics inputs (see data/README.md)
-│   ├── ibd_forward_source_ibdxsec.root             # External IBD source table (Tomalak et al., PRD 2026)
-│   └── 2405TAO_orange_green_blue_0.02MeV_grid.csv  # 2405 benchmark grid used for spectrum folding (arXiv:2405.18008 Fig. 4)
-├── scripts/                        # Production orchestration
-│   ├── with_environment.sh         # Deterministic compiler, Geant4, and ROOT environment wrapper
-│   ├── run_timed.py                # Subprocess wall-clock and peak RSS profiler
-│   ├── run_production.py           # Shared atomic filesystem, JSON digest, and lock utilities
-│   └── run_coincidence_production.py # Fail-closed 100 x 1M multi-process campaign runner
-├── tools/                          # Matrix I/O, streaming merger, and spectrum folding
-│   ├── coincidence_matrix_io.py    # Fail-closed ROOT matrix reader/writer and scientific validator
-│   ├── merge_coincidence_matrices.py # Streaming raw-moment merger across 100 independent shards
-│   ├── fold_leakage_spectrum.py    # Fold the 100M matrix into the 20-keV 2405 leakage spectrum
-│   ├── source_contract.py          # Source-table validation for production admission
-│   └── ...                         # Supporting statistical and I/O modules
-└── tests/                          # CTest and Python unit tests
+├── CMakeLists.txt                       # CMake build configuration (C++23, Geant4 >= 11.4.2 + ROOT >= 6.36, no GUI)
+├── README.md                            # Overview, physics specification, build & reproduction guide
+├── include/tao/                         # C++ headers
+│   ├── Config.hpp                       # Material fractions (0.1 wt% GdLS) and geometry parameters
+│   ├── Core.hpp                         # Canonical 5 keV binning and step-deposit accounting helpers
+│   ├── ReactorSource.hpp                # Joint finite-cylinder reactor core & detector vertex 1/L^2 sampler
+│   ├── IBDSourceSampler.hpp             # Correlated 2-body IBD kinematics & importance-weighted sampler
+│   ├── Coincidence.hpp                  # Truth prompt-delayed coincidence cuts and nuclear-Q audit ledger
+│   └── CoincidenceMatrices.hpp          # Compact matrix accumulator (FV800 + FV650 + 1 mm R marginals)
+├── src/                                 # C++ implementation
+│   ├── Config.cpp
+│   ├── Core.cpp
+│   ├── ReactorSource.cpp
+│   ├── IBDSourceSampler.cpp
+│   ├── Coincidence.cpp
+│   ├── CoincidenceSimulation.cpp        # Geant4 11.4.3 transport (EM opt4 + HP elastic + HP isotope capture)
+│   ├── CoincidenceOutput.cpp            # ROOT persistence and JSON metadata manifest writer
+│   ├── CoincidenceMatrices.cpp          # Flow-preserving weighted ratio & variance serialization
+│   └── coincidence_main.cpp             # CLI entry point (`tao_coincidence`)
+├── data/                                # Physics inputs (see data/README.md)
+│   ├── README.md                        # Input provenance and schema description
+│   ├── arxiv2405_18008_fig4_20keV_grid.csv # 20-keV benchmark grid used for spectrum folding (arXiv:2405.18008 Fig. 4)
+│   └── ibd_forward_source_ibdxsec.root  # External IBD source table (not tracked in git; see data/README.md)
+├── scripts/                             # Environment & production orchestration
+│   ├── setup_environment.sh             # Self-contained conda-forge Geant4 + ROOT toolchain installer
+│   ├── with_environment.sh              # Deterministic compiler, Geant4, and ROOT environment wrapper
+│   ├── run_timed.py                     # Subprocess wall-clock and peak RSS profiler
+│   └── run_coincidence_production.py    # Fail-closed 100 x 1M multi-process campaign runner
+├── tools/                               # Shared Python utilities, matrix I/O, merger, folding & release tools
+│   ├── campaign_utils.py                # Shared atomic filesystem, JSON digest, lock, and timing helpers
+│   ├── root_utils.py                    # Shared ROOT histogram, moment-validation, and atomic-write helpers
+│   ├── coincidence_matrix_io.py         # Fail-closed ROOT matrix reader/writer and scientific validator
+│   ├── coincidence_response.py          # Event-tree coincidence reader and diagnostic summaries
+│   ├── merge_coincidence_matrices.py    # Streaming raw-moment merger across 100 independent shards
+│   ├── fold_leakage_spectrum.py         # Fold the 100M matrix into the 20-keV benchmark leakage spectrum
+│   ├── prepare_release.py               # Sanitize and package validated 100M matrices, folded CSV, and checksums
+│   └── source_contract.py               # Source-table validation for production admission
+└── tests/                               # CTest (C++ and Python unit tests)
 ```
 
 ---
@@ -86,7 +90,7 @@ the C++ compiler, ROOT, Geant4, and every Geant4 dataset variable. For native
 installations, set `TAO_GCC_PREFIX`, `TAO_G4_PREFIX`, and `TAO_ROOT_PREFIX`.
 Set `TAO_CC` and `TAO_CXX` if the compiler binaries use nonstandard names.
 
-### 3.1 Compile and Run C++ Unit Tests (`CTest`)
+### 3.1 Compile and Run Unit Tests (`CTest`)
 
 ```bash
 bash scripts/with_environment.sh cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -94,37 +98,37 @@ bash scripts/with_environment.sh cmake --build build -j16
 bash scripts/with_environment.sh ctest --test-dir build --output-on-failure
 ```
 
-### 3.2 Run Python Test Suite
+### 3.2 Run Python Test Suite Directly
 
 ```bash
-bash scripts/with_environment.sh python -m unittest discover -s tests -p "test_coincidence*.py" -v
+bash scripts/with_environment.sh python -m unittest discover -s tests -p "test_*.py" -v
 ```
 
 ---
 
 ## 4. Running the Simulation & Reproducing the $10^8$ Matrix
 
-Place the external source table in `data/` before transport. The default production plan uses 100 independent runs of one million events. The first run gates worker admission. Local campaign files include machine-specific audit information. Distribute only the prepared release assets.
+Place the external source table `ibd_forward_source_ibdxsec.root` in `data/` before transport (see `data/README.md` for its required schema). The default production plan uses 100 independent runs of one million events. The first run gates worker admission. Local campaign files include machine-specific audit information. Distribute only the prepared release assets.
 
 ### 4.1 Single-Shard Smoke Run (Matrix Mode)
 
 ```bash
-bash scripts/with_environment.sh ./build/tao_coincidence_pilot \
+bash scripts/with_environment.sh ./build/tao_coincidence \
     --production-matrices \
     --events 10000 \
     --seed 2026110000 \
     --source-table data/ibd_forward_source_ibdxsec.root \
     --job-id demo-shard \
-    --output build/demo_shard.root
+    --output runs/demo_shard.root
 ```
 
 ### 4.2 Full $10^8$-Event Production Campaign ($100 \times 10^6$ Shards, 16 Workers)
 
 ```bash
 bash scripts/with_environment.sh python -B scripts/run_coincidence_production.py \
-    --campaign-dir build/results/run_100m \
+    --campaign-dir runs/run_100m \
     --source-table data/ibd_forward_source_ibdxsec.root \
-    --executable build/tao_coincidence_pilot \
+    --executable build/tao_coincidence \
     --workers 16
 ```
 
@@ -132,9 +136,9 @@ bash scripts/with_environment.sh python -B scripts/run_coincidence_production.py
 
 ```bash
 bash scripts/with_environment.sh python tools/fold_leakage_spectrum.py \
-    --matrices build/results/run_100m/final/coincidence.root \
-    --grid-csv data/2405TAO_orange_green_blue_0.02MeV_grid.csv \
-    --output build/leakage_spectrum.csv \
+    --matrices runs/run_100m/final/coincidence.root \
+    --grid-csv data/arxiv2405_18008_fig4_20keV_grid.csv \
+    --output runs/leakage_spectrum.csv \
     --expected-events 100000000
 ```
 
@@ -145,7 +149,7 @@ To analyze a downloaded release, substitute its ROOT file for `--matrices`. No s
 After a successful production run, use the same campaign arguments with `--resume --verify-only`. Then run
 
 ```bash
-bash scripts/with_environment.sh python tools/prepare_release.py build/results/run_100m/final/coincidence.root ../release
+bash scripts/with_environment.sh python tools/prepare_release.py runs/run_100m/final/coincidence.root ../release
 ```
 
 The new directory contains a ROOT matrix, folded CSV and SHA256SUMS. Verify checksums from that directory with `sha256sum -c SHA256SUMS`. Local receipts are excluded. Run seeds, diagnostics, cuts and temperature remain available in the matrix.

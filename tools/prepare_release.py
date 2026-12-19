@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Prepare only validated 223.15 K matrices, the folded CSV and checksums."""
 import argparse
 import hashlib
@@ -132,7 +133,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("destination", type=Path)
-    parser.add_argument("--campaign-plan", "--cluster-plan", type=Path,
+    parser.add_argument("--campaign-plan", type=Path,
                         help="original production plan for a custom shard layout")
     args = parser.parse_args()
     prepare(args.source, args.destination, campaign_plan=args.campaign_plan)

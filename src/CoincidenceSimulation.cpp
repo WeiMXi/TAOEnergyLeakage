@@ -1,6 +1,6 @@
-#include "tao/Coincidence.h++"
-#include "tao/IBDSourceSampler.h++"
-#include "tao/ReactorSource.h++"
+#include "tao/Coincidence.hpp"
+#include "tao/IBDSourceSampler.hpp"
+#include "tao/ReactorSource.hpp"
 
 #include <G4DynamicParticle.hh>
 #include <G4Electron.hh>
@@ -59,7 +59,7 @@ namespace tao {
 namespace {
 class CapturePhysics final: public G4VPhysicsConstructor {
 public:
-    CapturePhysics():G4VPhysicsConstructor("PilotCaptureOnly") {}
+    CapturePhysics():G4VPhysicsConstructor("CaptureOnly") {}
     void ConstructParticle() override { G4Neutron::Definition(); }
     void ConstructProcess() override {
         auto process=std::make_unique<G4NeutronCaptureProcess>();
@@ -70,9 +70,9 @@ public:
         G4Neutron::Definition()->GetProcessManager()->AddDiscreteProcess(process.release());
     }
 };
-class PilotPhysics final: public G4VModularPhysicsList {
+class CoincidencePhysics final: public G4VModularPhysicsList {
 public:
-    explicit PilotPhysics(const CoincidenceConfig& c) {
+    explicit CoincidencePhysics(const CoincidenceConfig& c) {
         SetVerboseLevel(0); defaultCutValue=c.source.cut_mm*mm;
         RegisterPhysics(std::make_unique<G4EmStandardPhysics_option4>(0).release());
         RegisterPhysics(std::make_unique<G4HadronElasticPhysicsHP>(0).release());
@@ -83,26 +83,26 @@ public:
     }
     void SetCuts() override { SetCutsWithDefault(); }
 };
-class PilotDetector final: public G4VUserDetectorConstruction {
+class CoincidenceDetector final: public G4VUserDetectorConstruction {
 public:
-    PilotDetector(const CoincidenceConfig& c,CoincidenceDiagnostics& d)
+    CoincidenceDetector(const CoincidenceConfig& c,CoincidenceDiagnostics& d)
         :c_(c),d_(d),limits_(std::make_unique<G4UserLimits>(c.source.max_step_mm*mm)) {}
     G4VPhysicalVolume* Construct() override {
         auto* nist=G4NistManager::Instance();
         const auto fractions=ls_element_fractions(c_.source);
-        auto material=std::make_unique<G4Material>("PilotLS",c_.source.ls_density_g_cm3*g/cm3,
+        auto material=std::make_unique<G4Material>("GdLS",c_.source.ls_density_g_cm3*g/cm3,
                                                   static_cast<G4int>(fractions.size()), kStateLiquid, 223.15 * kelvin);
         for(const auto& f:fractions) material->AddElement(nist->FindOrBuildElement(f.symbol),f.mass_fraction);
         d_.material_temperature_kelvin=material->GetTemperature()/kelvin;
         auto* ls_material=material.release();
-        auto world_solid=std::make_unique<G4Orb>("PilotWorld",c_.source.world_radius_mm*mm);
-        auto world_lv=std::make_unique<G4LogicalVolume>(world_solid.release(),nist->FindOrBuildMaterial("G4_Galactic"),"PilotWorld");
+        auto world_solid=std::make_unique<G4Orb>("World",c_.source.world_radius_mm*mm);
+        auto world_lv=std::make_unique<G4LogicalVolume>(world_solid.release(),nist->FindOrBuildMaterial("G4_Galactic"),"World");
         auto* world=world_lv.release();
-        auto placement=std::make_unique<G4PVPlacement>(nullptr,G4ThreeVector{},world,"PilotWorld",nullptr,false,0,true);
-        auto ls_solid=std::make_unique<G4Orb>("PilotLS",c_.source.ls_radius_mm*mm);
-        auto ls_lv=std::make_unique<G4LogicalVolume>(ls_solid.release(),ls_material,"PilotLS");
+        auto placement=std::make_unique<G4PVPlacement>(nullptr,G4ThreeVector{},world,"World",nullptr,false,0,true);
+        auto ls_solid=std::make_unique<G4Orb>("GdLS",c_.source.ls_radius_mm*mm);
+        auto ls_lv=std::make_unique<G4LogicalVolume>(ls_solid.release(),ls_material,"GdLS");
         ls_=ls_lv.release(); ls_->SetUserLimits(limits_.get());
-        auto inner=std::make_unique<G4PVPlacement>(nullptr,G4ThreeVector{},ls_,"PilotLS",world,false,0,true);
+        auto inner=std::make_unique<G4PVPlacement>(nullptr,G4ThreeVector{},ls_,"GdLS",world,false,0,true);
         inner.release();
         return placement.release();
     }
@@ -113,15 +113,15 @@ private:
     std::unique_ptr<G4UserLimits> limits_;
     G4LogicalVolume* ls_{};
 };
-class PilotTruth final: public G4VUserEventInformation {
+class CoincidenceTruth final: public G4VUserEventInformation {
 public:
-    explicit PilotTruth(CoincidenceEvent value):event(value) {}
+    explicit CoincidenceTruth(CoincidenceEvent value):event(value) {}
     void Print() const override {}
     CoincidenceEvent event;
 };
-class PilotGenerator final: public G4VUserPrimaryGeneratorAction {
+class CoincidenceGenerator final: public G4VUserPrimaryGeneratorAction {
 public:
-    PilotGenerator(const CoincidenceConfig& c,const IBDSourceSampler& source,CoincidenceDiagnostics& d)
+    CoincidenceGenerator(const CoincidenceConfig& c,const IBDSourceSampler& source,CoincidenceDiagnostics& d)
         :c_(c),source_(source),d_(d),reactor_(ReactorSourceConfig{"cylinder",c.source.beam_direction,
           c.source.reactor_center_mm,c.source.core_axis,c.source.core_radius_mm,c.source.core_height_mm,c.source.source_radius_mm}) {}
     void GeneratePrimaries(G4Event* event) override {
@@ -138,7 +138,7 @@ public:
         const auto pe=sample.positron_momentum_mev*MeV*direction;
         const auto pn=sample.enu_mev*MeV*nu-pe;
         if(std::abs(pn.mag()/MeV-sample.neutron_momentum_mev)>1e-8)
-            throw std::runtime_error("pilot source momentum closure failure");
+            throw std::runtime_error("source momentum closure failure");
         auto vertex=std::make_unique<G4PrimaryVertex>(pos,0);
         auto positron=std::make_unique<G4PrimaryParticle>(G4Positron::Definition(),pe.x(),pe.y(),pe.z());
         auto neutron=std::make_unique<G4PrimaryParticle>(G4Neutron::Definition(),pn.x(),pn.y(),pn.z());
@@ -149,7 +149,7 @@ public:
         truth.Weight=sample.weight; truth.X=sample.positron_kinetic_mev+2*electron_mass_c2/MeV;
         truth.Enu=sample.enu_mev; truth.TkinN=sample.neutron_kinetic_mev; truth.Radius=pos.mag()/mm;
         truth.VertexX=geometry.vertex_mm.x; truth.VertexY=geometry.vertex_mm.y; truth.VertexZ=geometry.vertex_mm.z;
-        event->SetUserInformation(std::make_unique<PilotTruth>(truth).release());
+        event->SetUserInformation(std::make_unique<CoincidenceTruth>(truth).release());
     }
 private:
     const CoincidenceConfig& c_;
@@ -179,7 +179,7 @@ double available(const G4ParticleDefinition& p,double kinetic,double total) {
     if(&p==G4Positron::Definition()) return kinetic+2*electron_mass_c2/MeV;
     if(&p==G4Electron::Definition() || &p==G4Neutron::Definition()
        || p.GetParticleType()=="nucleus" || p.GetParticleName()=="proton") return kinetic;
-    throw std::runtime_error("unexpected pilot particle: "+p.GetParticleName());
+    throw std::runtime_error("unexpected particle: "+p.GetParticleName());
 }
 double available(const G4Track& t) {
     return available(*t.GetDefinition(),t.GetKineticEnergy()/MeV,t.GetTotalEnergy()/MeV);
@@ -187,12 +187,12 @@ double available(const G4Track& t) {
 double available(const G4ParticleDefinition& p,const G4StepPoint& s) {
     return available(p,s.GetKineticEnergy()/MeV,s.GetTotalEnergy()/MeV);
 }
-class PilotEventAction final: public G4UserEventAction {
+class CoincidenceEventAction final: public G4UserEventAction {
 public:
-    PilotEventAction(const CoincidenceConfig& c,CoincidenceOutput& o,CoincidenceDiagnostics& d):c_(c),o_(o),d_(d) {}
+    CoincidenceEventAction(const CoincidenceConfig& c,CoincidenceOutput& o,CoincidenceDiagnostics& d):c_(c),o_(o),d_(d) {}
     void BeginOfEventAction(const G4Event* event) override {
-        const auto* truth=dynamic_cast<const PilotTruth*>(event->GetUserInformation());
-        if(!truth) throw std::runtime_error("missing pilot source truth");
+        const auto* truth=dynamic_cast<const CoincidenceTruth*>(event->GetUserInformation());
+        if(!truth) throw std::runtime_error("missing source truth");
         data=truth->event; captures.clear(); centroid=G4ThreeVector{};
     }
     void EndOfEventAction(const G4Event*) override {
@@ -239,7 +239,7 @@ private:
     CoincidenceOutput& o_;
     CoincidenceDiagnostics& d_;
 };
-class PilotTracking final: public G4UserTrackingAction {
+class CoincidenceTracking final: public G4UserTrackingAction {
 public:
     void PreUserTrackingAction(const G4Track* track) override {
         if(!track->GetUserInformation()) set_family(*const_cast<G4Track*>(track),0);
@@ -250,9 +250,9 @@ public:
             if(!secondary->GetUserInformation()) set_family(*const_cast<G4Track*>(secondary),id);
     }
 };
-class PilotStepping final: public G4UserSteppingAction {
+class CoincidenceStepping final: public G4UserSteppingAction {
 public:
-    PilotStepping(const CoincidenceConfig& c,const PilotDetector& detector,PilotEventAction& events,CoincidenceDiagnostics& d)
+    CoincidenceStepping(const CoincidenceConfig& c,const CoincidenceDetector& detector,CoincidenceEventAction& events,CoincidenceDiagnostics& d)
         :c_(c),detector_(detector),events_(events),d_(d) {}
     void UserSteppingAction(const G4Step* step) override {
         auto* track=step->GetTrack();
@@ -344,13 +344,13 @@ public:
     }
 private:
     const CoincidenceConfig& c_;
-    const PilotDetector& detector_;
-    PilotEventAction& events_;
+    const CoincidenceDetector& detector_;
+    CoincidenceEventAction& events_;
     CoincidenceDiagnostics& d_;
 };
-class PilotRunAction final: public G4UserRunAction {
+class CoincidenceRunAction final: public G4UserRunAction {
 public:
-    explicit PilotRunAction(CoincidenceDiagnostics& d):d_(d) {}
+    explicit CoincidenceRunAction(CoincidenceDiagnostics& d):d_(d) {}
     void BeginOfRunAction(const G4Run*) override {
         int elastic=0,capture=0;
         const auto* processes=G4Neutron::Definition()->GetProcessManager()->GetProcessList();
@@ -363,16 +363,16 @@ public:
                 if(!process) throw std::runtime_error("capture is not a hadronic process");
                 const auto& models=const_cast<G4HadronicProcess*>(process)->GetHadronicInteractionList();
                 if(models.size()!=1 || dynamic_cast<G4NeutronRadCaptureHP*>(models.front())==nullptr)
-                    throw std::runtime_error("pilot capture model differs from G4NeutronRadCaptureHP");
+                    throw std::runtime_error("capture model differs from G4NeutronRadCaptureHP");
                 const auto* store=const_cast<G4HadronicProcess*>(process)->GetCrossSectionDataStore();
                 if(!store || store->GetDataSetList().empty()
                    || dynamic_cast<G4NeutronHPCaptureXS*>(store->GetDataSetList().back())==nullptr)
-                    throw std::runtime_error("pilot capture XS dataset differs from G4NeutronHPCaptureXS");
+                    throw std::runtime_error("capture XS dataset differs from G4NeutronHPCaptureXS");
             }
             else if(p->GetProcessName()!="Transportation" && p->GetProcessName()!="StepLimiter"
-                    && p->GetProcessName()!="UserSpecialCut") throw std::runtime_error("forbidden pilot neutron process: "+p->GetProcessName());
+                    && p->GetProcessName()!="UserSpecialCut") throw std::runtime_error("forbidden neutron process: "+p->GetProcessName());
         }
-        if(elastic!=1 || capture!=1) throw std::runtime_error("pilot requires exactly elastic and capture neutron processes");
+        if(elastic!=1 || capture!=1) throw std::runtime_error("simulation requires exactly elastic and capture neutron processes");
         d_.neutron_processes_verified=true;
     }
 private:
@@ -384,25 +384,25 @@ void simulate_coincidence(const CoincidenceConfig& c,const IBDSourceSampler& sou
                           CoincidenceOutput& output,CoincidenceDiagnostics& diagnostics) {
     // Caller initializes the run-manager kernel before loading source particles.
     auto* run=G4RunManager::GetRunManager();
-    if(!run) throw std::logic_error("pilot run manager must precede source validation");
+    if(!run) throw std::logic_error("run manager must precede source validation");
     auto engine=std::make_unique<CLHEP::RanecuEngine>();
     struct RestoreEngine {
         CLHEP::HepRandomEngine* previous;
         ~RestoreEngine() { G4Random::setTheEngine(previous); }
     } restore{G4Random::getTheEngine()};
     G4Random::setTheEngine(engine.get()); G4Random::setTheSeed(c.source.seed);
-    auto detector=std::make_unique<PilotDetector>(c,diagnostics); auto* detector_ptr=detector.get();
+    auto detector=std::make_unique<CoincidenceDetector>(c,diagnostics); auto* detector_ptr=detector.get();
     run->SetUserInitialization(detector.release());
-    run->SetUserInitialization(std::make_unique<PilotPhysics>(c).release());
-    auto events=std::make_unique<PilotEventAction>(c,output,diagnostics); auto* events_ptr=events.get();
-    run->SetUserAction(std::make_unique<PilotGenerator>(c,source,diagnostics).release());
+    run->SetUserInitialization(std::make_unique<CoincidencePhysics>(c).release());
+    auto events=std::make_unique<CoincidenceEventAction>(c,output,diagnostics); auto* events_ptr=events.get();
+    run->SetUserAction(std::make_unique<CoincidenceGenerator>(c,source,diagnostics).release());
     run->SetUserAction(events.release());
-    run->SetUserAction(std::make_unique<PilotStepping>(c,*detector_ptr,*events_ptr,diagnostics).release());
-    run->SetUserAction(std::make_unique<PilotTracking>().release());
-    run->SetUserAction(std::make_unique<PilotRunAction>(diagnostics).release());
+    run->SetUserAction(std::make_unique<CoincidenceStepping>(c,*detector_ptr,*events_ptr,diagnostics).release());
+    run->SetUserAction(std::make_unique<CoincidenceTracking>().release());
+    run->SetUserAction(std::make_unique<CoincidenceRunAction>(diagnostics).release());
     run->Initialize();
     run->BeamOn(static_cast<G4int>(c.source.events));
-    if(diagnostics.generated_events!=c.source.events) throw std::runtime_error("pilot generated-event count mismatch");
+    if(diagnostics.generated_events!=c.source.events) throw std::runtime_error("generated-event count mismatch");
     // Restore the previous global engine before releasing this owned engine,
     // including exception paths and later run-manager destruction.
 }

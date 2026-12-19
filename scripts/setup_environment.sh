@@ -30,11 +30,9 @@ action=create
     expat \
     cmake \
     ninja \
-    make \
     python=3.12 \
     numpy \
     scipy \
-    matplotlib \
     uproot
 
 printf '\nEnvironment ready: %s\n' "$env_prefix"

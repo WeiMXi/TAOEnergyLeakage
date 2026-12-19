@@ -1,4 +1,4 @@
-#include "tao/ReactorSource.h++"
+#include "tao/ReactorSource.hpp"
 
 #include <algorithm>
 #include <cmath>

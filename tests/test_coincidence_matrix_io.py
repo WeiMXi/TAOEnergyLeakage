@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import coincidence_matrix_io as io
 import merge_coincidence_matrices as merge
 from coincidence_response import CUTS
-from response_io import histogram_2d
+from root_utils import histogram_2d
 
 
 def fixture(seed: int = 17, job: str = "synthetic-only") -> io.CoincidenceMatrices:

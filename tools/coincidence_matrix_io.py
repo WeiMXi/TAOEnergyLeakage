@@ -19,9 +19,12 @@ import uproot
 from scipy import sparse
 
 from coincidence_response import CUTS, ENERGY_TOLERANCE_MEV, _reject_constant, _unique_object
-from merge_weighted import _new_output, _publish_new, normalized_moments
-from response_io import EXACT_LIMIT, histogram_1d, histogram_2d, integer_counts, validate_axis_titles
-from weighted_response import CANONICAL_EDGES, MOMENT_ATOL, MOMENT_RTOL, canonical_axes, validate_moments
+from root_utils import (
+    CANONICAL_EDGES, EXACT_LIMIT, MOMENT_ATOL, MOMENT_RTOL, canonical_axes,
+    histogram_1d, histogram_2d, integer_counts, new_output as _new_output,
+    normalized_moments, publish_new as _publish_new, validate_axis_titles,
+    validate_moments,
+)
 
 SCHEMA = "tao-coincidence-matrices-v1"
 STAGES = ("Pre", "Selected")

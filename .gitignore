@@ -1,8 +1,6 @@
 # ---------------------------------------------------------------------------
 # CMake / Ninja / CTest build trees
 # ---------------------------------------------------------------------------
-# The documented build directory is build/, but the runner's default
-# executable path is build-g4-1143/ and IDEs commonly use cmake-build-*/.
 /build*/
 /cmake-build-*/
 
@@ -34,15 +32,16 @@ htmlcov/
 venv/
 
 # ---------------------------------------------------------------------------
-# Local run products
+# Local run products and release assets
 # ---------------------------------------------------------------------------
-# Canonical run outputs live under build/; these guard ad-hoc root-level files.
+/runs/
 /results/
-/*.root
-/*.log
-
-# Reference deliverables kept on disk for verification; not part of the source tree.
 /output/
+/release/
+*.log
+*.root
+*.root.*
+**/leakage_spectrum.csv
 
 # ---------------------------------------------------------------------------
 # Editors / OS
@@ -55,8 +54,3 @@ desktop.ini
 *.swp
 *.swo
 *~
-# Production and release assets
-/release/
-*.root
-*.root.*
-**/leakage_spectrum.csv

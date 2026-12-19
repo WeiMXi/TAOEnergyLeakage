@@ -1,4 +1,4 @@
-#include "tao/Coincidence.h++"
+#include "tao/Coincidence.hpp"
 
 #include <cmath>
 #include <iostream>

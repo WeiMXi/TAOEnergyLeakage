@@ -21,8 +21,7 @@ from coincidence_matrix_io import (
     _total, read_matrices, runs, validate_matrices, write_matrices,
 )
 from coincidence_response import _reject_constant, _unique_object
-from merge_weighted import _new_output
-from response_io import EXACT_LIMIT, checked_add
+from root_utils import EXACT_LIMIT, checked_add, new_output as _new_output
 
 ADDITIVE_COUNTERS = frozenset({"invalid_events", "transport_violations", "capture_model_violations",
                               "captures", "missing_captures", "multiple_captures", "clamped_steps",

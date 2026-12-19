@@ -1,5 +1,3 @@
-#include "tao/Config.h++"
-
 #include <G4DynamicParticle.hh>
 #include <G4Electron.hh>
 #include <G4Gamma.hh>
@@ -22,12 +20,6 @@
 #include <vector>
 
 namespace {
-tao::Config parse(std::vector<std::string> args) {
-    std::vector<char*> argv;
-    for(auto& arg:args) argv.push_back(arg.data());
-    return tao::parse_config(static_cast<int>(argv.size()),argv.data());
-}
-
 void check_model(G4VEmModel& model,const G4ParticleDefinition* positron,
                  unsigned multiplicity,double kinetic_mev,unsigned samples) {
     double max_energy=0,max_momentum=0;
@@ -65,14 +57,6 @@ void check_model(G4VEmModel& model,const G4ParticleDefinition* positron,
 
 int main() {
     try {
-        if(parse({"test"}).annihilation != "native") throw std::runtime_error("default annihilation should be native on Geant4 >= 11.4.2");
-        if(parse({"test","--annihilation","two-gamma"}).annihilation != "two-gamma") throw std::runtime_error("legacy two-gamma option rejected");
-        if(parse({"test","--annihilation","native"}).annihilation != "native") throw std::runtime_error("native option rejected");
-        bool rejected=false;
-        try { (void)parse({"test","--annihilation","unknown"}); }
-        catch(const std::invalid_argument&) { rejected=true; }
-        if(!rejected) throw std::runtime_error("invalid annihilation option accepted");
-
         CLHEP::RanecuEngine engine;
         auto* previous=G4Random::getTheEngine();
         struct Restore {

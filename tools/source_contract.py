@@ -8,7 +8,7 @@ from typing import Any
 import numpy as np
 import uproot
 
-from weighted_response import CANONICAL_EDGES, canonical_axes
+from root_utils import CANONICAL_EDGES, canonical_axes
 
 
 def _probability(values: Any, name: str) -> np.ndarray:

@@ -23,8 +23,10 @@ The model uses [IBDxsec](https://github.com/tomalak7/IBDxsec) with the
 [arXiv:2512.07956](https://arxiv.org/abs/2512.07956). Above 10 MeV the model
 extends beyond its quoted sub-per-mille accuracy range.
 
-The 20 keV grid represents the benchmark curves in
-[arXiv:2405.18008, Fig. 4](https://arxiv.org/abs/2405.18008).
-The blue curve drives the fold. The orange curve is the FV650 comparator.
-No green curve enters the calculation. Each energy is treated as a lower bin edge.
+The 20 keV grid in `arxiv2405_18008_fig4_20keV_grid.csv` represents the benchmark curves in
+[arXiv:2405.18008, Fig. 4](https://arxiv.org/abs/2405.18008):
+- `E_MeV`: lower bin edge of each 20 keV energy bin (MeV).
+- `True_Prompt_Spectrum`: input true prompt energy spectrum used to drive the fold.
+- `Benchmark_FV650_Leakage`: FV650 energy-leakage comparator curve from the figure.
+
 The software license covers project code. Third-party inputs retain their own terms.

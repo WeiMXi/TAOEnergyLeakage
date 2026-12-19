@@ -1,5 +1,5 @@
-#include "tao/Coincidence.h++"
-#include "tao/CoincidenceMatrices.h++"
+#include "tao/Coincidence.hpp"
+#include "tao/CoincidenceMatrices.hpp"
 
 #include <TFile.h>
 #include <TObjString.h>
@@ -39,10 +39,10 @@ struct CoincidenceOutput::Impl {
     bool finished{};
     explicit Impl(const CoincidenceConfig& c):config(c) {
         const auto path=std::filesystem::path(c.source.output);
-        if(std::filesystem::exists(path)) throw std::runtime_error("refusing existing pilot output: "+path.string());
+        if(std::filesystem::exists(path)) throw std::runtime_error("refusing existing output: "+path.string());
         if(!path.parent_path().empty()) std::filesystem::create_directories(path.parent_path());
         file=std::make_unique<TFile>(path.c_str(),"CREATE");
-        if(file->IsZombie()) throw std::runtime_error("cannot exclusively create pilot ROOT");
+        if(file->IsZombie()) throw std::runtime_error("cannot exclusively create output ROOT file");
         if(c.production_matrices) { matrices=std::make_unique<CoincidenceMatrices>(); return; }
         events=new TTree("Events","Every generated IBD; truth-assisted cuts, no muon veto");
         events->SetDirectory(file.get());
@@ -77,14 +77,14 @@ CoincidenceOutput::~CoincidenceOutput() = default;
 void CoincidenceOutput::event(const CoincidenceEvent& event,const std::vector<CaptureRecord>& captures) {
     if(impl_->matrices) { impl_->matrices->add(event); return; }
     impl_->event=event;
-    if(impl_->events->Fill()<0) throw std::runtime_error("pilot Events write failed");
+    if(impl_->events->Fill()<0) throw std::runtime_error("Events tree write failed");
     for(const auto& capture:captures) {
         impl_->capture=capture;
-        if(impl_->captures->Fill()<0) throw std::runtime_error("pilot Captures write failed");
+        if(impl_->captures->Fill()<0) throw std::runtime_error("Captures tree write failed");
     }
 }
 void CoincidenceOutput::finish(const CoincidenceDiagnostics& d,double seconds,const std::string& source_manifest) {
-    if(impl_->finished) throw std::logic_error("pilot output already finished");
+    if(impl_->finished) throw std::logic_error("output already finished");
     const auto& c=impl_->config;
     const bool valid=d.invalid_events==0 && d.transport_violations==0 && d.capture_model_violations==0
         && d.neutron_processes_verified && d.generated_events==c.source.events;
@@ -140,20 +140,20 @@ void CoincidenceOutput::finish(const CoincidenceDiagnostics& d,double seconds,co
     m << "}";
     impl_->file->cd();
     auto* metadata=impl_->file->mkdir("Metadata");
-    if(!metadata || !metadata->cd()) throw std::runtime_error("cannot create pilot metadata directory");
+    if(!metadata || !metadata->cd()) throw std::runtime_error("cannot create metadata directory");
     TObjString manifest(m.str().c_str());
-    if(manifest.Write("manifest")<=0) throw std::runtime_error("pilot manifest persistence failed");
+    if(manifest.Write("manifest")<=0) throw std::runtime_error("manifest persistence failed");
     impl_->file->cd();
     const auto written=impl_->file->Write();
     // Production histograms are detached and explicitly persisted above; the
     // directory has no live objects left to write, so ROOT may return zero.
     if(written<0 || (!c.production_matrices && written==0)
        || impl_->file->TestBit(TFile::kWriteError))
-        throw std::runtime_error("pilot ROOT persistence failed");
+        throw std::runtime_error("ROOT persistence failed");
     impl_->file->Flush();
-    if(impl_->file->TestBit(TFile::kWriteError)) throw std::runtime_error("pilot ROOT flush failed");
+    if(impl_->file->TestBit(TFile::kWriteError)) throw std::runtime_error("ROOT flush failed");
     impl_->file->Close();
-    if(impl_->file->TestBit(TFile::kWriteError)) throw std::runtime_error("pilot ROOT close failed");
+    if(impl_->file->TestBit(TFile::kWriteError)) throw std::runtime_error("ROOT close failed");
     impl_->finished=true;
 }
 } // namespace tao
